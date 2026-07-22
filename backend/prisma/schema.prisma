@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  password    String
+  firstName   String
+  lastName    String
+  role        String   @default("CLUB_USER")
+  club        Club?    @relation(fields: [clubId], references: [id])
+  clubId      Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  submissions Submission[]
+  reviewAssignments Submission[] @relation("ReviewAssignments")
+}
+
+model Club {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  code        String   @unique
+  address     String?
+  contactName String?
+  contactEmail String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+  horses      Horse[]
+}
+
+model Horse {
+  id                 Int             @id @default(autoincrement())
+  microchipId        String          @unique
+  registrationNumber String?         @unique
+  name               String
+  breed              String
+  gender             String
+  dateOfBirth        DateTime?
+  color              String?
+  markings           String?
+  ownerName          String
+  club               Club            @relation(fields: [clubId], references: [id])
+  clubId             Int
+  status             String          @default("DRAFT")
+  documents          Document[]
+  healthRecords      HealthRecord[]
+  submissions        Submission[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([name])
+  @@index([registrationNumber])
+  @@index([microchipId])
+}
+
+model HealthRecord {
+  id           Int        @id @default(autoincrement())
+  horse        Horse      @relation(fields: [horseId], references: [id])
+  horseId      Int
+  recordType   String
+  date         DateTime
+  description  String     @db.Text
+  veterinarian String?
+  attachment   String?     // file path or URL
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Document {
+  id           Int       @id @default(autoincrement())
+  horse        Horse     @relation(fields: [horseId], references: [id])
+  horseId      Int
+  type         String
+  filePath     String
+  fileName     String
+  uploadedBy   Int?      // user id for audit
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Submission {
+  id          Int          @id @default(autoincrement())
+  horse       Horse        @relation(fields: [horseId], references: [id])
+  horseId     Int
+  submittedBy User          @relation(fields: [submittedById], references: [id])
+  submittedById Int
+  status      String @default("SUBMITTED")
+  reviewNotes String?    @db.Text
+  reviewedBy  User?         @relation("ReviewAssignments", fields: [reviewedById], references: [id])
+  reviewedById Int?
+  submittedAt DateTime      @default(now())
+  reviewedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
